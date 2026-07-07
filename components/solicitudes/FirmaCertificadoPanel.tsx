@@ -1,6 +1,6 @@
 "use client";
 
-import { type MouseEvent, useRef, useState } from "react";
+import { type MouseEvent, useEffect, useRef, useState } from "react";
 import { ActionButton } from "@/components/ui/ActionButton";
 import { DocumentViewer } from "@/components/ui/DocumentViewer";
 
@@ -12,6 +12,7 @@ type SignaturePosition = Readonly<{
 
 type Props = Readonly<{
   pdfBlob: Blob | null;
+  previewPdfUrl: string | null;
   nombrePdf: string;
   disabled?: boolean;
   signedPreviewUrl?: string | null;
@@ -27,6 +28,7 @@ function clamp(value: number, min: number, max: number) {
 
 export function FirmaCertificadoPanel({
   pdfBlob,
+  previewPdfUrl,
   nombrePdf,
   disabled = false,
   signedPreviewUrl,
@@ -37,8 +39,65 @@ export function FirmaCertificadoPanel({
   const [p12File, setP12File] = useState<File | null>(null);
   const [password, setPassword] = useState("");
   const [position, setPosition] = useState<SignaturePosition>(DEFAULT_POSITION);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [renderingPdf, setRenderingPdf] = useState(false);
+  const [pdfError, setPdfError] = useState<string | null>(null);
+  const [pageCount, setPageCount] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const sourcePdf = pdfBlob;
+    const targetCanvas = canvasRef.current;
+    if (!sourcePdf?.size || !targetCanvas) return;
+    const pdfToRender = sourcePdf;
+    const canvasToRender = targetCanvas;
+
+    let cancelled = false;
+
+    async function renderPage() {
+      setRenderingPdf(true);
+      setPdfError(null);
+      try {
+        const pdfjs = await import("pdfjs-dist");
+        pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.mjs";
+
+        const data = await pdfToRender.arrayBuffer();
+        const pdf = await pdfjs.getDocument({ data }).promise;
+        if (cancelled) return;
+
+        setPageCount(pdf.numPages);
+        const pageNumber = Math.min(position.page, pdf.numPages);
+        const page = await pdf.getPage(pageNumber);
+        if (cancelled) return;
+
+        const baseViewport = page.getViewport({ scale: 1 });
+        const containerWidth = canvasToRender.parentElement?.clientWidth ?? 820;
+        const scale = Math.min(1.7, Math.max(1, (containerWidth - 24) / baseViewport.width));
+        const viewport = page.getViewport({ scale });
+        const context = canvasToRender.getContext("2d");
+        if (!context) throw new Error("No se pudo preparar la vista del PDF.");
+
+        const outputScale = window.devicePixelRatio || 1;
+        canvasToRender.width = Math.floor(viewport.width * outputScale);
+        canvasToRender.height = Math.floor(viewport.height * outputScale);
+        canvasToRender.style.width = `${viewport.width}px`;
+        canvasToRender.style.height = `${viewport.height}px`;
+        context.setTransform(outputScale, 0, 0, outputScale, 0, 0);
+        await page.render({ canvasContext: context, viewport }).promise;
+      } catch (e) {
+        if (!cancelled) setPdfError(e instanceof Error ? e.message : "No se pudo cargar la pagina del PDF.");
+      } finally {
+        if (!cancelled) setRenderingPdf(false);
+      }
+    }
+
+    void renderPage();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [pdfBlob, position.page]);
 
   function moverFirma(e: MouseEvent<HTMLButtonElement>) {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -59,7 +118,7 @@ export function FirmaCertificadoPanel({
       return;
     }
     if (!password.trim()) {
-      setError("Ingrese la contrasena del certificado digital.");
+      setError("Ingrese la contraseña del certificado digital.");
       return;
     }
 
@@ -86,7 +145,7 @@ export function FirmaCertificadoPanel({
       }
 
       const signedBlob = await res.blob();
-      if (!signedBlob.size) throw new Error("El PDF firmado esta vacio.");
+      if (!signedBlob.size) throw new Error("El PDF firmado está vacío.");
 
       const signedFile = new File([signedBlob], nombrePdf.replace(/\.pdf$/i, "-firmado.pdf"), {
         type: "application/pdf"
@@ -112,16 +171,16 @@ export function FirmaCertificadoPanel({
   return (
     <div className="stack" style={{ gap: "0.75rem" }}>
       <p className="field-hint" style={{ margin: 0 }}>
-        Firme el oficio PDF con su certificado digital. El archivo .p12/.pfx solo se usa para validar la contrasena y firmar; no se almacena.
+        Firme el oficio PDF con su certificado digital. El archivo .p12/.pfx solo se usa para validar la contraseña y firmar; no se almacena.
       </p>
 
       {signedPreviewUrl ? (
         <div className="stack" style={{ gap: "0.5rem" }}>
           <div className="alert alert--success" role="status">
-            PDF firmado correctamente. Se adjuntara al enviar la solicitud.
+            PDF firmado correctamente. Se adjuntará al enviar la solicitud.
           </div>
           <DocumentViewer
-            title="PDF firmado electronicamente"
+            title="PDF firmado electrónicamente"
             fileName={nombrePdf.replace(/\.pdf$/i, "-firmado.pdf")}
             src={signedPreviewUrl}
             downloadHref={signedPreviewUrl}
@@ -152,12 +211,12 @@ export function FirmaCertificadoPanel({
               />
             </div>
             <div>
-              <label htmlFor="certificado-p12-password">Contrasena del certificado *</label>
+              <label htmlFor="certificado-p12-password">Contraseña del certificado *</label>
               <input
                 id="certificado-p12-password"
                 type="password"
                 autoComplete="off"
-                placeholder="Contrasena del .p12/.pfx"
+                placeholder="Contraseña del .p12/.pfx"
                 value={password}
                 disabled={disabled || busy}
                 onChange={(e) => setPassword(e.target.value)}
@@ -165,80 +224,69 @@ export function FirmaCertificadoPanel({
             </div>
           </div>
 
-          <div className="form-grid form-grid--2" style={{ alignItems: "start" }}>
-            <div>
-              <label htmlFor="firma-pagina">Pagina donde se coloca la firma</label>
-              <input
-                id="firma-pagina"
-                type="number"
-                min={1}
-                step={1}
-                value={position.page}
-                disabled={disabled || busy}
-                onChange={(e) =>
-                  setPosition((current) => ({
-                    ...current,
-                    page: Math.max(1, Math.floor(Number(e.target.value) || 1))
-                  }))
-                }
-              />
-              <p className="field-hint" style={{ marginTop: "0.35rem" }}>
-                Si el PDF tiene menos paginas, se usara la ultima disponible.
+          <div className="stack" style={{ gap: "0.5rem" }}>
+            <div className="row" style={{ justifyContent: "space-between", alignItems: "end", gap: 12 }}>
+              <div>
+                <label htmlFor="firma-pagina">Página del PDF</label>
+                <input
+                  id="firma-pagina"
+                  type="number"
+                  min={1}
+                  max={pageCount}
+                  step={1}
+                  value={position.page}
+                  disabled={disabled || busy}
+                  style={{ maxWidth: 120 }}
+                  onChange={(e) =>
+                    setPosition((current) => ({
+                      ...current,
+                      page: Math.max(1, Math.floor(Number(e.target.value) || 1))
+                    }))
+                  }
+                />
+              </div>
+              <p className="field-hint" style={{ margin: 0 }}>
+                Haga clic directamente sobre la hoja para fijar la firma en ese lugar.
               </p>
             </div>
 
-            <div>
-              <label>Ubicacion visible de la firma</label>
-              <button
-                type="button"
-                disabled={disabled || busy}
-                onClick={moverFirma}
-                aria-label="Seleccionar ubicacion visible de la firma en el PDF"
-                style={{
-                  position: "relative",
-                  width: "100%",
-                  maxWidth: 230,
-                  aspectRatio: "210 / 297",
-                  border: "1px solid var(--color-border)",
-                  borderRadius: "var(--radius-sm)",
-                  background:
-                    "linear-gradient(#ffffff, #ffffff), repeating-linear-gradient(180deg, transparent 0 28px, rgba(15, 23, 42, 0.06) 28px 29px)",
-                  boxShadow: "inset 0 0 0 10px rgba(15, 23, 42, 0.03)",
-                  cursor: disabled || busy ? "not-allowed" : "crosshair",
-                  display: "block"
-                }}
-              >
-                <span
-                  aria-hidden="true"
-                  style={{
-                    position: "absolute",
-                    left: `${position.x}%`,
-                    top: `${position.y}%`,
-                    width: "46%",
-                    minWidth: 92,
-                    height: 42,
-                    transform: "translate(-50%, -50%)",
-                    border: "1px solid #1d4ed8",
-                    borderRadius: 4,
-                    background: "rgba(219, 234, 254, 0.88)",
-                    color: "#1e3a8a",
-                    fontSize: 10,
-                    fontWeight: 700,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    textAlign: "center",
-                    padding: 4,
-                    pointerEvents: "none"
-                  }}
+            {previewPdfUrl ? (
+              <div className="firma-pdf-positioner">
+                {renderingPdf ? (
+                  <div className="firma-pdf-positioner__status" role="status">
+                    <span className="inline-loading__spinner" aria-hidden />
+                    <span>Cargando pagina...</span>
+                  </div>
+                ) : null}
+                {pdfError ? (
+                  <div className="alert alert--error" role="alert">
+                    {pdfError}
+                  </div>
+                ) : null}
+                <button
+                  type="button"
+                  className="firma-pdf-positioner__page"
+                  disabled={disabled || busy || renderingPdf || Boolean(pdfError)}
+                  onClick={moverFirma}
+                  aria-label="Seleccionar ubicacion visible de la firma en el PDF"
                 >
-                  Firma visible
-                </span>
-              </button>
-              <p className="field-hint" style={{ marginTop: "0.35rem" }}>
-                Haga clic en la hoja para elegir donde aparecera la firma.
-              </p>
-            </div>
+                  <canvas ref={canvasRef} className="firma-pdf-positioner__canvas" />
+                  <span
+                    className="firma-pdf-positioner__mark"
+                    style={{
+                      left: `${position.x}%`,
+                      top: `${position.y}%`
+                    }}
+                  >
+                    Firmado electronicamente
+                  </span>
+                </button>
+              </div>
+            ) : (
+              <div className="alert alert--warning" role="status">
+                Genere la vista previa del oficio para colocar la firma sobre el documento.
+              </div>
+            )}
           </div>
 
           <div className="row" style={{ gap: 8 }}>
@@ -253,7 +301,7 @@ export function FirmaCertificadoPanel({
               Firmar PDF
             </ActionButton>
             <button type="button" className="btn btn--secondary" disabled={disabled || busy} onClick={() => setPosition(DEFAULT_POSITION)}>
-              Restablecer posicion
+              Restablecer posición
             </button>
           </div>
         </>

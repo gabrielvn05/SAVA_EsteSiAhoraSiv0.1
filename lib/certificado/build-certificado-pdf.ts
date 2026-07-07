@@ -89,7 +89,7 @@ function drawTablaFirma(doc: any, r: ReturnType<typeof buildOficioReplacements>,
   const colWidth = innerWidth / 2;
   const leftX = doc.page.margins.left;
   const rightX = leftX + colWidth;
-  const rowH = 100;
+  const rowH = 135;
 
   doc.strokeColor("#000000").lineWidth(0.5);
   doc.rect(leftX, tableTop, colWidth - 6, rowH).stroke();
@@ -97,16 +97,16 @@ function drawTablaFirma(doc: any, r: ReturnType<typeof buildOficioReplacements>,
 
   doc.font("Helvetica").fontSize(9.5).fillColor("#000000");
   doc.font("Helvetica-Bold").text(r.nombre_solicitante, leftX + 8, tableTop + 8, { width: colWidth - 16 });
-  doc.font("Helvetica").text(r.cargo_firma, leftX + 8, tableTop + 24, { width: colWidth - 16 });
-  doc.text(`Cédula: ${r.cedula}`, leftX + 8, tableTop + 40, { width: colWidth - 16 });
-  doc.text(`Correo institucional: ${r.correo_docente}`, leftX + 8, tableTop + 54, { width: colWidth - 16 });
-  doc.text(`Fecha de generación del documento: ${r.fecha_generacion}`, leftX + 8, tableTop + 68, {
+  doc.font("Helvetica").text(r.cargo_firma, leftX + 8, tableTop + 70, { width: colWidth - 16 });
+  doc.text(`Cédula: ${r.cedula}`, leftX + 8, tableTop + 86, { width: colWidth - 16 });
+  doc.text(`Correo institucional: ${r.correo_docente}`, leftX + 8, tableTop + 100, { width: colWidth - 16 });
+  doc.text(`Fecha de generación del documento: ${r.fecha_generacion}`, leftX + 8, tableTop + 114, {
     width: colWidth - 16
   });
 
   doc.text("Aprobado por:", rightX + 14, tableTop + 8, { width: colWidth - 16 });
-  doc.font("Helvetica-Bold").text(decanoNombre, rightX + 14, tableTop + 52, { width: colWidth - 16 });
-  doc.font("Helvetica").text(`Decano de la ${FACULTAD_DEFAULT}`, rightX + 14, tableTop + 68, { width: colWidth - 16 });
+  doc.font("Helvetica-Bold").text(decanoNombre, rightX + 14, tableTop + 70, { width: colWidth - 16 });
+  doc.font("Helvetica").text(`Decano de la ${FACULTAD_DEFAULT}`, rightX + 14, tableTop + 86, { width: colWidth - 16 });
 
   doc.y = tableTop + rowH + 12;
 }

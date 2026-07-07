@@ -108,7 +108,7 @@ export async function POST(req: Request) {
     const visiblePdfBuffer = await addVisibleSignatureMark(pdfBuffer, position, signerName);
     const pdfWithPlaceholder = plainAddPlaceholder({
       pdfBuffer: visiblePdfBuffer,
-      reason: "Firma electrónica del solicitante (certificado de justificación).",
+      reason: "Firma electronica del solicitante (solicitud SAVA).",
       contactInfo: user.email ?? "sava",
       name: signerName,
       location: "Ecuador"

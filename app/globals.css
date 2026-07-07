@@ -2112,3 +2112,70 @@ button:focus-visible {
   margin: 0;
   color: #fecaca;
 }
+
+.firma-pdf-positioner {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #2d3748;
+  border-radius: var(--radius);
+  background: #52525b;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.18);
+}
+
+.firma-pdf-positioner__page {
+  position: relative;
+  display: block;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  margin: 1rem auto;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  cursor: crosshair;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.28);
+}
+
+.firma-pdf-positioner__page:disabled {
+  cursor: wait;
+}
+
+.firma-pdf-positioner__canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.firma-pdf-positioner__status {
+  position: absolute;
+  left: 1rem;
+  top: 1rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(15, 23, 42, 0.86);
+  color: #fff;
+  font-size: 0.82rem;
+}
+
+.firma-pdf-positioner__mark {
+  position: absolute;
+  width: min(190px, 42vw);
+  min-width: 130px;
+  height: 58px;
+  transform: translate(-50%, -50%);
+  border: 1px solid #1d4ed8;
+  border-radius: 4px;
+  background: rgba(219, 234, 254, 0.9);
+  color: #1e3a8a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.18);
+}

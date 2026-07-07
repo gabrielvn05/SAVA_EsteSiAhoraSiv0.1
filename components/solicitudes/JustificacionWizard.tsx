@@ -26,7 +26,6 @@ import { LoadingOverlay } from "@/components/ui/LoadingOverlay";
 import { ActionButton } from "@/components/ui/ActionButton";
 import { MultiFileUpload } from "@/components/ui/MultiFileUpload";
 import { EmergentAlertModal } from "@/components/ui/EmergentAlertModal";
-import { DocumentViewer } from "@/components/ui/DocumentViewer";
 import { TimeInput } from "@/components/ui/TimeInput";
 import { FirmaCertificadoPanel } from "@/components/solicitudes/FirmaCertificadoPanel";
 
@@ -871,25 +870,13 @@ export function JustificacionWizard() {
               </ActionButton>
             ) : null}
           </div>
-          {previewPdfUrl && perfilDocente && tipo ? (
-            <DocumentViewer
-              title="Vista previa del oficio"
-              fileName={nombreArchivoOficio(buildCodigoTramite(tipo, perfilDocente.nombres, perfilDocente.apellidos)).replace(
-                /\.docx$/i,
-                ".pdf"
-              )}
-              src={previewPdfUrl}
-              downloadHref={previewPdfUrl}
-              direct
-            />
-          ) : null}
-
           {haVistoPrevia && perfilDocente && tipo ? (
             <>
               <hr style={{ border: 0, borderTop: "1px solid var(--color-border)" }} />
-              <h3 style={{ margin: 0 }}>Firma electrónica del certificado</h3>
+              <h3 style={{ margin: 0 }}>Firma electrónica del oficio</h3>
               <FirmaCertificadoPanel
                 pdfBlob={previewPdfBlob}
+                previewPdfUrl={previewPdfUrl}
                 nombrePdf={nombreArchivoOficio(buildCodigoTramite(tipo, perfilDocente.nombres, perfilDocente.apellidos)).replace(
                   /\.docx$/i,
                   ".pdf"

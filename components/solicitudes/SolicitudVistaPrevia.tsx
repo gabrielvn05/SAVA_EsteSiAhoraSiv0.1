@@ -159,7 +159,7 @@ export function SolicitudVistaPrevia({
         </dl>
       </div>
 
-      {justificativoUrl ? (
+      {justificativoUrl && !certificadoFirmadoUrl ? (
         <OficioPreviewLazy
           solicitudId={solicitudId}
           justificativoUrl={justificativoUrl}

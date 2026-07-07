@@ -108,9 +108,10 @@ export function renderOficioHtml(input: BuildCertificadoInput, destinatario: Ofi
       vertical-align: top;
       width: 50%;
       padding: 10px 12px;
-      min-height: 100px;
+      height: 135px;
     }
     .firma-nombre { font-weight: 700; margin-bottom: 6px; }
+    .firma-datos { margin-top: 46px; }
   </style>
 </head>
 <body>
@@ -135,14 +136,16 @@ export function renderOficioHtml(input: BuildCertificadoInput, destinatario: Ofi
       <tr>
         <td>
           <div class="firma-nombre">${esc(r.nombre_solicitante)}</div>
-          <div>${esc(r.cargo_firma)}</div>
-          <div style="margin-top:8px">Cédula: ${esc(r.cedula)}</div>
-          <div>Correo institucional: ${esc(r.correo_solicitante)}</div>
-          <div>Fecha de generación del documento: ${esc(r.fecha_generacion)}</div>
+          <div class="firma-datos">
+            <div>${esc(r.cargo_firma)}</div>
+            <div style="margin-top:8px">Cédula: ${esc(r.cedula)}</div>
+            <div>Correo institucional: ${esc(r.correo_solicitante)}</div>
+            <div>Fecha de generación del documento: ${esc(r.fecha_generacion)}</div>
+          </div>
         </td>
         <td>
-          <div>Aprobado por:</div>
-          <div style="margin-top:36px" class="firma-nombre">${esc(decanoNombre)}</div>
+          <div style="margin-top:70px">Aprobado por:</div>
+          <div style="margin-top:70px" class="firma-nombre">${esc(decanoNombre)}</div>
           <div>Decano de la ${esc(FACULTAD_DEFAULT)}</div>
         </td>
       </tr>
