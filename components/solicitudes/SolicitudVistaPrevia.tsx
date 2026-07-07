@@ -30,6 +30,8 @@ type Props = Readonly<{
   anexoNombre?: string | null;
   anexoUrl?: string | null;
   anexos?: ReadonlyArray<AnexoItem>;
+  certificadoFirmadoNombre?: string | null;
+  certificadoFirmadoUrl?: string | null;
   solicitudId?: string;
   puedeEliminarAnexos?: boolean;
 }>;
@@ -95,6 +97,8 @@ export function SolicitudVistaPrevia({
   anexoNombre,
   anexoUrl,
   anexos = [],
+  certificadoFirmadoNombre,
+  certificadoFirmadoUrl,
   solicitudId,
   puedeEliminarAnexos = false
 }: Props) {
@@ -161,6 +165,14 @@ export function SolicitudVistaPrevia({
           justificativoUrl={justificativoUrl}
           justificativoNombre={justificativoNombre}
           nombreDescarga={nombreDescarga}
+        />
+      ) : null}
+
+      {certificadoFirmadoUrl ? (
+        <BloqueAdjunto
+          titulo="Oficio PDF firmado electronicamente"
+          nombre={certificadoFirmadoNombre ?? "certificado-firmado.pdf"}
+          url={certificadoFirmadoUrl}
         />
       ) : null}
 

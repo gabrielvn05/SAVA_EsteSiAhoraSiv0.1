@@ -22,7 +22,7 @@ import {
   perfilInstitucionalCompleto,
   resolverPerfilInstitucional
 } from "@/lib/perfil-institucional";
-import { buildCodigoTramite, nombreArchivoOficio } from "@/lib/codigo-tramite";
+import { buildCodigoTramite, nombreArchivoOficio, nombreArchivoCertificadoFirmado } from "@/lib/codigo-tramite";
 import { fetchSolicitudParaUsuario } from "@/lib/solicitud-access";
 import { validarAnexoOpcional } from "@/lib/certificado/anexo-validators";
 
@@ -722,6 +722,22 @@ export async function crearSolicitudDesdeWizard(formData: FormData): Promise<Cre
       };
     } else if (tipo === "enfermedad") {
       return { ok: false, error: "Debe adjuntar el documento de respaldo (certificado o soporte médico)." };
+    }
+
+    const certificadoFirmado = formData.get("certificado_firmado");
+    if (certificadoFirmado instanceof File && certificadoFirmado.size > 0) {
+      const nombreFirmado = nombreArchivoCertificadoFirmado(codigoTramite);
+      const firmadoPath = `${user.id}/${Date.now()}_${normalizeFileName(nombreFirmado)}`;
+      const { error: firmadoError } = await supabase.storage.from("justificativos").upload(firmadoPath, certificadoFirmado, {
+        upsert: false,
+        contentType: "application/pdf"
+      });
+      if (firmadoError) return { ok: false, error: firmadoError.message };
+      detalle = {
+        ...detalle,
+        certificado_firmado_path: firmadoPath,
+        certificado_firmado_nombre: nombreFirmado
+      };
     }
 
     if (tipo === "falta_marcado" && typeof detalle.jornada === "string" && detalle.jornada.trim()) {

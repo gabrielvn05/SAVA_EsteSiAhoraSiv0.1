@@ -29,6 +29,8 @@ export type SolicitudDetalleData = Readonly<{
   anexo_nombre: string | null;
   anexo_url: string | null;
   anexos: ReadonlyArray<{ path: string; nombre: string; url: string }>;
+  certificado_firmado_nombre: string | null;
+  certificado_firmado_url: string | null;
   created_at: string;
   updated_at: string;
   fecha_firma: string | null;
@@ -218,6 +220,8 @@ export function SolicitudDetallePanel({
         anexoNombre={solicitud.anexo_nombre}
         anexoUrl={solicitud.anexo_url}
         anexos={solicitud.anexos}
+        certificadoFirmadoNombre={solicitud.certificado_firmado_nombre}
+        certificadoFirmadoUrl={solicitud.certificado_firmado_url}
         puedeEliminarAnexos={esCreador && solicitud.estado === "en_revision_secretaria"}
       />
 

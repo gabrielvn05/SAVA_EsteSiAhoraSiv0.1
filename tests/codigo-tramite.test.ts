@@ -5,6 +5,7 @@ import {
   formatFechaCodigoTramite,
   inicialesSolicitante,
   nombreArchivoOficio,
+  nombreArchivoCertificadoFirmado,
   resolverCodigoTramite
 } from "@/lib/codigo-tramite";
 import { buildSolicitudTimeline } from "@/lib/solicitud-timeline";
@@ -19,6 +20,7 @@ describe("codigo-tramite", () => {
     );
     expect(codigo).toBe("FCVT-VJ-GAVN-17062026");
     expect(nombreArchivoOficio(codigo)).toBe("FCVT-VJ-GAVN-17062026.docx");
+    expect(nombreArchivoCertificadoFirmado(codigo)).toBe("FCVT-VJ-GAVN-17062026-firmado.pdf");
   });
 
   it("mapea tipos de justificación", () => {

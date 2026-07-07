@@ -28,6 +28,7 @@ import { MultiFileUpload } from "@/components/ui/MultiFileUpload";
 import { EmergentAlertModal } from "@/components/ui/EmergentAlertModal";
 import { DocumentViewer } from "@/components/ui/DocumentViewer";
 import { TimeInput } from "@/components/ui/TimeInput";
+import { FirmaCertificadoPanel } from "@/components/solicitudes/FirmaCertificadoPanel";
 
 type Tipo = "enfermedad" | "viaje" | "calamidad_domestica" | "falta_marcado";
 
@@ -123,6 +124,9 @@ export function JustificacionWizard() {
   const [busyPreview, setBusyPreview] = useState(false);
   const [procesandoNav, setProcesandoNav] = useState(false);
   const [previewPdfUrl, setPreviewPdfUrl] = useState<string | null>(null);
+  const [previewPdfBlob, setPreviewPdfBlob] = useState<Blob | null>(null);
+  const [certificadoFirmadoUrl, setCertificadoFirmadoUrl] = useState<string | null>(null);
+  const [certificadoFirmadoFile, setCertificadoFirmadoFile] = useState<File | null>(null);
   const [haVistoPrevia, setHaVistoPrevia] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [perfilDocente, setPerfilDocente] = useState<{
@@ -179,6 +183,12 @@ export function JustificacionWizard() {
       if (prev) URL.revokeObjectURL(prev);
       return null;
     });
+    setPreviewPdfBlob(null);
+    setCertificadoFirmadoUrl((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
+    setCertificadoFirmadoFile(null);
     setHaVistoPrevia(false);
   }, [f, tipo]);
 
@@ -392,6 +402,7 @@ export function JustificacionWizard() {
       }
       const blob = await res.blob();
       if (!blob.size) throw new Error("La vista previa PDF está vacía.");
+      setPreviewPdfBlob(blob);
       setPreviewPdfUrl((prev) => {
         if (prev) URL.revokeObjectURL(prev);
         return URL.createObjectURL(blob);
@@ -462,6 +473,9 @@ export function JustificacionWizard() {
       fd.append("detalle_json", JSON.stringify(m.detalle));
       for (const archivo of anexos) {
         fd.append("justificativo", archivo);
+      }
+      if (certificadoFirmadoFile) {
+        fd.append("certificado_firmado", certificadoFirmadoFile);
       }
 
       const res = await crearSolicitudDesdeWizard(fd);
@@ -868,6 +882,36 @@ export function JustificacionWizard() {
               downloadHref={previewPdfUrl}
               direct
             />
+          ) : null}
+
+          {haVistoPrevia && perfilDocente && tipo ? (
+            <>
+              <hr style={{ border: 0, borderTop: "1px solid var(--color-border)" }} />
+              <h3 style={{ margin: 0 }}>Firma electrónica del certificado</h3>
+              <FirmaCertificadoPanel
+                pdfBlob={previewPdfBlob}
+                nombrePdf={nombreArchivoOficio(buildCodigoTramite(tipo, perfilDocente.nombres, perfilDocente.apellidos)).replace(
+                  /\.docx$/i,
+                  ".pdf"
+                )}
+                disabled={busy || busyPreview}
+                signedPreviewUrl={certificadoFirmadoUrl}
+                onSigned={(file, url) => {
+                  setCertificadoFirmadoUrl((prev) => {
+                    if (prev) URL.revokeObjectURL(prev);
+                    return url;
+                  });
+                  setCertificadoFirmadoFile(file);
+                }}
+                onClearSigned={() => {
+                  setCertificadoFirmadoUrl((prev) => {
+                    if (prev) URL.revokeObjectURL(prev);
+                    return null;
+                  });
+                  setCertificadoFirmadoFile(null);
+                }}
+              />
+            </>
           ) : null}
 
           <div className="row" style={{ justifyContent: "space-between" }}>

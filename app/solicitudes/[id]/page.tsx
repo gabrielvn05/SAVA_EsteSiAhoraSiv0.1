@@ -61,6 +61,14 @@ export default async function SolicitudDetallePage({ params }: Readonly<{ params
   const anexoNombre = anexosResueltos[0]?.nombre ?? null;
   const anexoUrl = anexosResueltos[0]?.url ?? null;
 
+  const certificadoFirmadoPath =
+    typeof detalleObj?.certificado_firmado_path === "string" ? detalleObj.certificado_firmado_path : null;
+  const certificadoFirmadoNombre =
+    typeof detalleObj?.certificado_firmado_nombre === "string" ? detalleObj.certificado_firmado_nombre : null;
+  const certificadoFirmadoUrl = certificadoFirmadoPath
+    ? `${supabaseBase}/storage/v1/object/public/justificativos/${certificadoFirmadoPath}`
+    : null;
+
   const codigoTramite = codigoTramiteDesdeSolicitud({
     tipo: data.tipo,
     created_at: data.created_at,
@@ -89,6 +97,8 @@ export default async function SolicitudDetallePage({ params }: Readonly<{ params
         anexo_nombre: anexoNombre,
         anexo_url: anexoUrl,
         anexos: anexosResueltos.map((a) => ({ path: a.path, nombre: a.nombre, url: a.url })),
+        certificado_firmado_nombre: certificadoFirmadoNombre,
+        certificado_firmado_url: certificadoFirmadoUrl,
         created_at: data.created_at,
         updated_at: data.updated_at,
         fecha_firma: data.fecha_firma,

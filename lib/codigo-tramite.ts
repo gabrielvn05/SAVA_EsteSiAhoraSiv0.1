@@ -47,6 +47,10 @@ export function nombreArchivoOficio(codigoTramite: string): string {
   return `${codigoTramite}.docx`;
 }
 
+export function nombreArchivoCertificadoFirmado(codigoTramite: string): string {
+  return `${codigoTramite}-firmado.pdf`;
+}
+
 /** Resuelve el código desde detalle guardado o lo reconstruye para solicitudes antiguas. */
 export function resolverCodigoTramite(input: {
   tipo: string;
