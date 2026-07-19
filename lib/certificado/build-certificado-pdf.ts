@@ -26,8 +26,7 @@ export type BuildPdfResult = Readonly<{
   source: "libreoffice" | "playwright" | "pdfkit";
 }>;
 
-/** Márgenes alineados con la plantilla Word (sectPr en twips → pt). */
-const PAGE_MARGINS = { top: 71, left: 85, right: 45, bottom: 71 };
+const PAGE_MARGINS = { top: 57, left: 79, right: 40, bottom: 62 };
 
 function mediaPath(name: string) {
   const dir = oficioExtractedMediaDir();
@@ -47,40 +46,46 @@ function mediaPath(name: string) {
 
 function parrafo(doc: any, text: string) {
   if (!text.trim()) return;
-  doc.font("Helvetica").fontSize(11).text(text, { align: "both", lineGap: 2 });
-  doc.moveDown(0.55);
+  doc.font("Times-Roman").fontSize(9.4).text(text, { align: "justify", lineGap: 1.2 });
+  doc.moveDown(0.45);
 }
 
 function drawEncabezadoInstitucional(doc: any) {
   const pageWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
   const startY = doc.y;
   const logoPath = mediaPath("logo-facultad.png");
-  const marcaPath = mediaPath("marca-uleam.png");
 
   if (logoPath) {
-    doc.image(logoPath, doc.page.margins.left, startY, { width: 200 });
+    doc.image(logoPath, doc.page.margins.left, startY, { width: 175 });
   }
 
-  const line1 = "Facultad Ciencias de la Vida y";
-  const line2 = "Tecnologías.";
-  doc.font("Helvetica-BoldOblique").fontSize(22);
-  const textWidth = doc.widthOfString(line1);
-  const textX = doc.page.margins.left + pageWidth - textWidth;
-  doc.fillColor("#000000").text(line1, textX, startY + 4, { lineBreak: false });
-  doc.text(line2, textX, startY + 28, { lineBreak: false });
+  const headerWidth = 265;
+  const textX = doc.page.margins.left + pageWidth - headerWidth;
+  doc.font("Times-BoldItalic").fontSize(15.5).fillColor("#000000");
+  doc.text("Facultad Ciencias de la Vida y", textX, startY + 32, {
+    width: headerWidth,
+    align: "right",
+    lineBreak: false
+  });
+  doc.text("Tecnologías", textX, startY + 50, { width: headerWidth, align: "right", lineBreak: false });
+  doc.text("Decanato", textX, startY + 68, { width: headerWidth, align: "right", lineBreak: false });
 
-  if (marcaPath) {
-    const marcaW = 240;
-    const marcaX = doc.page.margins.left + (pageWidth - marcaW) / 2;
-    doc.save();
-    doc.opacity(0.06);
-    doc.image(marcaPath, marcaX, startY + 8, { width: marcaW });
-    doc.restore();
-    doc.opacity(1);
-  }
+  doc.y = startY + 92;
+}
 
-  doc.y = startY + 88;
-  doc.moveDown(1.2);
+function drawMarcaAgua(doc: any) {
+  const marcaPath = mediaPath("marca-uleam.png");
+  if (!marcaPath) return;
+
+  const marcaW = 330;
+  const marcaX = (doc.page.width - marcaW) / 2;
+  const marcaY = 165;
+
+  doc.save();
+  doc.opacity(0.08);
+  doc.image(marcaPath, marcaX, marcaY, { width: marcaW });
+  doc.restore();
+  doc.opacity(1);
 }
 
 function drawTablaFirma(doc: any, r: ReturnType<typeof buildOficioReplacements>, decanoNombre: string) {
@@ -95,18 +100,20 @@ function drawTablaFirma(doc: any, r: ReturnType<typeof buildOficioReplacements>,
   doc.rect(leftX, tableTop, colWidth - 6, rowH).stroke();
   doc.rect(rightX + 6, tableTop, colWidth - 6, rowH).stroke();
 
-  doc.font("Helvetica").fontSize(9.5).fillColor("#000000");
-  doc.font("Helvetica-Bold").text(r.nombre_solicitante, leftX + 8, tableTop + 8, { width: colWidth - 16 });
-  doc.font("Helvetica").text(r.cargo_firma, leftX + 8, tableTop + 70, { width: colWidth - 16 });
-  doc.text(`Cédula: ${r.cedula}`, leftX + 8, tableTop + 86, { width: colWidth - 16 });
-  doc.text(`Correo institucional: ${r.correo_docente}`, leftX + 8, tableTop + 100, { width: colWidth - 16 });
-  doc.text(`Fecha de generación del documento: ${r.fecha_generacion}`, leftX + 8, tableTop + 114, {
-    width: colWidth - 16
+  doc.font("Times-Roman").fontSize(9.4).fillColor("#000000");
+  doc.font("Times-Bold").text(r.nombre_solicitante, leftX + 10, tableTop + 10, { width: colWidth - 20 });
+  doc.font("Times-Roman").text(r.cargo_firma, leftX + 10, tableTop + 76, { width: colWidth - 20 });
+  doc.text(`Cédula: ${r.cedula}`, leftX + 10, tableTop + 92, { width: colWidth - 20 });
+  doc.text(`Correo institucional: ${r.correo_docente}`, leftX + 10, tableTop + 106, { width: colWidth - 20 });
+  doc.text(`Fecha de generación del documento: ${r.fecha_generacion}`, leftX + 10, tableTop + 120, {
+    width: colWidth - 20
   });
 
-  doc.text("Aprobado por:", rightX + 14, tableTop + 8, { width: colWidth - 16 });
-  doc.font("Helvetica-Bold").text(decanoNombre, rightX + 14, tableTop + 70, { width: colWidth - 16 });
-  doc.font("Helvetica").text(`Decano de la ${FACULTAD_DEFAULT}`, rightX + 14, tableTop + 86, { width: colWidth - 16 });
+  doc.text("Aprobado por:", rightX + 16, tableTop + 76, { width: colWidth - 22 });
+  doc.font("Times-Bold").text(decanoNombre, rightX + 16, tableTop + 108, { width: colWidth - 22 });
+  doc.font("Times-Roman").text(`Decano de la ${FACULTAD_DEFAULT}`, rightX + 16, tableTop + 122, {
+    width: colWidth - 22
+  });
 
   doc.y = tableTop + rowH + 12;
 }
@@ -115,32 +122,42 @@ function drawCuerpoOficio(doc: any, input: BuildCertificadoInput, destinatario: 
   const r = buildOficioReplacements(input, destinatario);
   const decanoNombre = `${destinatario.nombres} ${destinatario.apellidos}`.trim();
 
-  doc.font("Helvetica").fontSize(11);
-  doc.text(`OFICIO N° ${r.numero_oficio}`, { align: "both" });
-  doc.moveDown(0.9);
+  drawMarcaAgua(doc);
 
-  doc.text(destinatario.titulo, { align: "both" });
-  doc.text(decanoNombre, { align: "both" });
-  doc.text(`Decano de la ${destinatario.facultad}`, { align: "both" });
-  doc.moveDown(0.65);
+  doc.font("Times-Roman").fontSize(9.4).fillColor("#000000");
+  doc.text(`OFICIO N° ${r.numero_oficio}`, { align: "left" });
+  doc.moveDown(0.6);
 
-  doc.text("De mis consideraciones.", { align: "both" });
-  doc.moveDown(0.65);
+  doc.text(destinatario.titulo, { align: "left" });
+  doc.moveDown(0.35);
+  doc.text(decanoNombre, { align: "left" });
+  doc.moveDown(0.35);
+  doc.text(`Decano de la ${destinatario.facultad}`, { align: "left" });
+  doc.moveDown(0.35);
+  doc.text("Presente. -", { align: "left" });
+  doc.moveDown(0.7);
+
+  doc.text(`Asunto: ${r.tipo_tramite}`, { align: "left" });
+  doc.moveDown(0.7);
+
+  doc.text("De mi consideración:", { align: "left" });
+  doc.moveDown(0.55);
 
   parrafo(doc, r.cuerpo_parrafo_1);
   parrafo(doc, r.cuerpo_parrafo_2);
   parrafo(doc, r.cuerpo_parrafo_3);
   if (r.cuerpo_parrafo_4?.trim()) parrafo(doc, r.cuerpo_parrafo_4);
 
-  doc.moveDown(0.8);
-  doc.text("Atentamente,", { align: "both" });
+  doc.moveDown(0.7);
+  doc.text("Atentamente,", { align: "left" });
   doc.moveDown(2);
   drawTablaFirma(doc, r, decanoNombre);
 }
 
 async function buildPdfKitFallback(input: BuildCertificadoInput, destinatario: OficioDestinatario): Promise<Buffer> {
   const pdfkitMod = await import("pdfkit");
-  const PDFDocument = (pdfkitMod as { default?: typeof import("pdfkit") }).default ?? (pdfkitMod as unknown as typeof import("pdfkit"));
+  const PDFDocument =
+    (pdfkitMod as { default?: typeof import("pdfkit") }).default ?? (pdfkitMod as unknown as typeof import("pdfkit"));
 
   return await new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({
@@ -161,7 +178,7 @@ async function buildPdfKitFallback(input: BuildCertificadoInput, destinatario: O
   });
 }
 
-/** Genera PDF desde plantilla Word (LibreOffice) o réplica visual con imágenes del XML original. */
+/** Genera PDF desde plantilla Word, HTML o replica visual con PDFKit para produccion serverless. */
 export async function buildCertificadoPdf(
   input: BuildCertificadoInput,
   destinatario: OficioDestinatario
